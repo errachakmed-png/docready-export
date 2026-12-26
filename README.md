@@ -4,9 +4,7 @@
 
 Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscription): export a whole folder into one document, with a cover page, table of contents, page numbers, and Academic / Business / Book templates.
 
-![Word and PDF export with correct Arabic order](docs/screenshot-1-before-after.png)
-
-Arabic, Hebrew and Persian text keep their correct order — including mixed lines like `نمت المبيعات بنسبة 18% في الربع الثالث` and tables that start from the right. That is the part most exporters break, and the reason this plugin exists.
+![Send your Obsidian note as a clean Word document](docs/screenshot-1-before-after.png)
 
 ## Free vs Pro
 
@@ -37,6 +35,10 @@ The free version is not a trial. It never expires and never nags.
 - Choose a template and output folder in **Settings → DocReady Export**.
 
 PDF on desktop is written straight to your vault. If your Obsidian build blocks that path, the print dialog opens instead — choose “Save as PDF”.
+
+## Every language, in the right order
+
+Whatever language you write in, the export keeps its order — including Arabic, Hebrew and Persian, mixed lines with numbers and English, and tables that start from the right. That is the part most exporters break.
 
 ## What converts
 
