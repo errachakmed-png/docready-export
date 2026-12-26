@@ -1,0 +1,16 @@
+{
+  "name": "docready-export",
+  "version": "0.1.0",
+  "description": "Export Obsidian notes to Word and PDF, ready to send. No Pandoc.",
+  "main": "main.js",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --external:obsidian --external:electron --format=cjs --target=es2020 --outfile=main.js",
+    "test": "esbuild test/run.ts --bundle --platform=node --format=cjs --outfile=test/run.cjs && node test/run.cjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "obsidian": "latest",
+    "typescript": "^5.6.0"
+  }
+}

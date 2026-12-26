@@ -1,0 +1,68 @@
+# DocReady Export
+
+**Export your Obsidian notes to Word and PDF, ready to send. No Pandoc, no account, no uploads — everything happens on your device.**
+
+Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscription): export a whole folder into one document, with a cover page, table of contents, page numbers, and Academic / Business / Book templates.
+
+![Word and PDF export with correct Arabic order](docs/screenshot-1-before-after.png)
+
+Arabic, Hebrew and Persian text keep their correct order — including mixed lines like `نمت المبيعات بنسبة 18% في الربع الثالث` and tables that start from the right. That is the part most exporters break, and the reason this plugin exists.
+
+## Free vs Pro
+
+| | Free | Pro — $19 once |
+| --- | --- | --- |
+| Export one note to Word (.docx) | ✅ | ✅ |
+| Export one note to PDF | ✅ | ✅ |
+| Headings, lists, tasks, tables, callouts, code | ✅ | ✅ |
+| Real Word footnotes | ✅ | ✅ |
+| Local images embedded | ✅ | ✅ |
+| Correct Arabic / RTL order | ✅ | ✅ |
+| Whole folder → one document | — | ✅ |
+| Cover page + table of contents | — | ✅ |
+| Header + page numbers | — | ✅ |
+| Academic / Business / Book templates | — | ✅ |
+
+The free version is not a trial. It never expires and never nags.
+
+![Whole folder into one document](docs/screenshot-2-folder-pro.png)
+
+## How to use
+
+- Click the ribbon icon, or run **DocReady Export: Export current note to Word** from the command palette.
+- Or right-click any note → **Export to Word** / **Export to PDF**.
+- Pro: right-click a folder → **Export folder to Word**, or run the folder command and pick a folder. Notes merge in filename order (`01-`, `02-`, …), each starting on its own page under its title.
+- Choose a template and output folder in **Settings → DocReady Export**.
+
+PDF on desktop is written straight to your vault. If your Obsidian build blocks that path, the print dialog opens instead — choose “Save as PDF”.
+
+## What converts
+
+Headings, paragraphs, **bold**, *italic*, ~~strikethrough~~, ==highlight==, `inline code`, code blocks, bullet / numbered / task lists (nested), tables with alignment, blockquotes, callouts, horizontal rules, page breaks (`\pagebreak`), external links, wikilinks (as text), local images (`![[image.png]]` and `![](image.png)`), and footnotes as real Word footnotes.
+
+Honest limits, so you know before you pay:
+
+- Math (`$…$`, `$$…$$`) is kept as readable text, not converted to Word equations.
+- Remote images are not downloaded (that would be a network call); they appear as a labelled placeholder. Local images embed normally.
+- Mermaid diagrams, Dataview queries and embedded notes are not rendered; their source text is kept.
+- Your own `.docx` template file is not supported yet — Pro templates are built-in presets.
+
+## Privacy and network disclosure
+
+- The free version makes **zero network calls**. No account, no telemetry, no uploads. Your notes never leave your device.
+- Pro license verification is the plugin's only network call: when you press **Verify license** in settings, the key is checked once against Gumroad's license API. Pro then works offline for 30 days.
+- The license check lives in the open-source code, so anyone can remove it. Buying Pro is how you support the plugin and keep it maintained — that is the deal, stated plainly.
+
+## Install
+
+Settings → Community plugins → Browse → search **DocReady Export** → Install → Enable.
+
+Manual: download `main.js` and `manifest.json` from the latest GitHub release into `<vault>/.obsidian/plugins/docready-export/`.
+
+## Support
+
+Found a note that exports wrong? Open a GitHub issue with the smallest Markdown sample that breaks. RTL edge cases especially welcome — mixed Arabic/English/number lines are the test suite.
+
+## License
+
+MIT. Pro unlocks features in the same open-source code; see the disclosure above.
