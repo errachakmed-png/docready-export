@@ -2,7 +2,7 @@
 
 **Export your Obsidian notes to Word and PDF, ready to send. No Pandoc, no account, no uploads — everything happens on your device.**
 
-[![Watch the 45-second demo](docs/screenshot-1-before-after.png)](docs/demo.mp4)
+![One note to Word, then a whole folder into one document](docs/demo.gif)
 
 ▶ [Watch the 45-second demo](docs/demo.mp4) — one note to Word, then a whole folder into one document.
 
