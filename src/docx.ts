@@ -23,7 +23,7 @@ export const TEMPLATES: Template[] = [
   { id: "clean", name: "Clean (free)", pro: false, bodyFont: "Calibri", rtlFont: "Calibri", headingFont: "Calibri Light", bodySize: 22, headingColor: "1F3864", accent: "2E75B6", lineSpacing: 276, marginTwips: 1440, headerFooter: false, cover: false, toc: false },
   { id: "academic", name: "Academic — cover, contents, page numbers", pro: true, bodyFont: "Georgia", rtlFont: "Traditional Arabic", headingFont: "Georgia", bodySize: 24, headingColor: "262626", accent: "595959", lineSpacing: 360, marginTwips: 1440, headerFooter: true, cover: true, toc: true },
   { id: "business", name: "Business report — header, page numbers", pro: true, bodyFont: "Calibri", rtlFont: "Calibri", headingFont: "Calibri", bodySize: 22, headingColor: "0F2A44", accent: "0E7C86", lineSpacing: 276, marginTwips: 1134, headerFooter: true, cover: false, toc: false },
-  { id: "book", name: "Book / Arabic manuscript — wide margins, contents", pro: true, bodyFont: "Georgia", rtlFont: "Traditional Arabic", headingFont: "Georgia", bodySize: 26, headingColor: "3B2F1E", accent: "8A6D3B", lineSpacing: 384, marginTwips: 1701, headerFooter: true, cover: true, toc: true },
+  { id: "book", name: "Book — wide margins, cover, contents", pro: true, bodyFont: "Georgia", rtlFont: "Traditional Arabic", headingFont: "Georgia", bodySize: 26, headingColor: "3B2F1E", accent: "8A6D3B", lineSpacing: 384, marginTwips: 1701, headerFooter: true, cover: true, toc: true },
 ];
 
 export interface ImageData { data: Uint8Array; ext: string; width: number; height: number }
@@ -146,8 +146,9 @@ async function imageRel(ctx: Ctx, target: string): Promise<{ relId: string; img:
 }
 
 function drawingXml(relId: string, img: ImageData, alt: string): string {
-  const maxW = 5486400; // 6 inch in EMU
-  const scale = Math.min(1, maxW / (img.width * 9525));
+  const maxW = 4754880; // 5.2 inch in EMU
+  const maxH = 3657600; // 4 inch: a tall screenshot must not eat the page
+  const scale = Math.min(1, maxW / (img.width * 9525), maxH / Math.max(1, img.height * 9525));
   const cx = Math.round(img.width * 9525 * scale);
   const cy = Math.round(img.height * 9525 * scale);
   return `<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${Math.floor(Math.random() * 1e6) + 1}" name="${esc(alt)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="${esc(alt)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
@@ -288,7 +289,7 @@ ${heading(1, 40)}${heading(2, 32)}${heading(3, 28)}${heading(4, 24)}${heading(5,
 <w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:rPr><w:i/><w:iCs/><w:color w:val="404040"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:shd w:fill="F2F2F2"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:rFonts w:ascii="${esc(tpl.headingFont)}" w:hAnsi="${esc(tpl.headingFont)}" w:cs="${esc(tpl.rtlFont)}"/><w:b/><w:bCs/><w:color w:val="${tpl.headingColor}"/><w:sz w:val="56"/><w:szCs w:val="56"/></w:rPr></w:style>
-<w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="0"/><w:spacing w:after="60"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="TOC2"><w:name w:val="toc 2"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="360"/><w:spacing w:after="60"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="TOC3"><w:name w:val="toc 3"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="720"/><w:spacing w:after="60"/></w:pPr></w:style><w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
 </w:styles>`;
 }
@@ -315,6 +316,7 @@ export async function buildDocx(
   docs: ParsedDoc[],
   tpl: Template,
   resolveImage?: ImageResolver,
+  docTitle?: string,
 ): Promise<Uint8Array> {
   const ctx: Ctx = {
     tpl, rels: [], media: [], relSeq: 0,
@@ -332,7 +334,7 @@ export async function buildDocx(
   }
   // inlinesXml looks up bare keys; remap per doc while rendering.
   let body = "";
-  const title = docs[0]?.title || "Document";
+  const title = docTitle || docs[0]?.title || "Document";
   if (tpl.cover) {
     const rtl = isRtlText(title);
     body += `<w:p><w:pPr><w:spacing w:before="3600"/></w:pPr></w:p>`;
@@ -342,7 +344,19 @@ export async function buildDocx(
   }
   if (tpl.toc) {
     body += `<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Contents</w:t></w:r></w:p>`;
-    body += `<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Right-click → Update Field to build the table of contents.</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`;
+    const tocEntries: string[] = [];
+    for (const doc of docs) {
+      if (docs.length > 1) tocEntries.push(`<w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr><w:r><w:t xml:space="preserve">${esc(doc.title)}</w:t></w:r></w:p>`);
+      for (const b of doc.blocks) {
+        if (b.kind === "heading" && b.level >= 1 && b.level <= 3) {
+          const lvl = docs.length > 1 ? Math.min(3, b.level + 1) : b.level;
+          tocEntries.push(`<w:p><w:pPr><w:pStyle w:val="TOC${lvl}"/></w:pPr><w:r><w:t xml:space="preserve">${esc(plainText(b.inlines))}</w:t></w:r></w:p>`);
+        }
+      }
+    }
+    body += `<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p>`;
+    body += tocEntries.join("");
+    body += `<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`;
     body += `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
   }
   for (let d = 0; d < docs.length; d++) {

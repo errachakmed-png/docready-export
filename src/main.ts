@@ -120,7 +120,7 @@ export default class DocReadyExport extends Plugin {
       const sourcePath = files[0].path;
       const name = (mergedName || files[0].basename).replace(/[\\/:*?"<>|]/g, "-");
       if (format === "docx") {
-        const bytes = await buildDocx(docs, tpl, async (target) => this.loadImage(target, sourcePath));
+        const bytes = await buildDocx(docs, tpl, async (target) => this.loadImage(target, sourcePath), mergedName);
         const out = await this.outputPath(name, "docx", files[0]);
         await this.app.vault.adapter.writeBinary(out, bytes.buffer as ArrayBuffer);
         new Notice(`Exported ${out}`);
