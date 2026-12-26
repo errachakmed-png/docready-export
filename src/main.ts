@@ -244,7 +244,6 @@ class DocReadySettings extends PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    new Setting(containerEl).setName("DocReady Export").setHeading();
     containerEl.createEl("p", {
       text: "Export notes to Word and PDF, ready to send — no Pandoc, no account, no uploads. " +
         "Free: one note at a time, full quality, forever. Pro ($19 once): whole-folder export, " +

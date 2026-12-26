@@ -1,7 +1,7 @@
 {
   "id": "docready-export",
   "name": "DocReady Export",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "minAppVersion": "1.5.0",
   "description": "Export notes to Word and PDF, ready to send. No Pandoc, no account, no uploads. Correct Arabic and RTL order included.",
   "author": "Med Errachak",
