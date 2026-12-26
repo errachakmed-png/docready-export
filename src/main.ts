@@ -196,12 +196,7 @@ export default class DocReadyExport extends Plugin {
       throw new Error("no electron");
     } catch {
       const iframe = document.createElement("iframe");
-      iframe.style.position = "fixed";
-      iframe.style.right = "0";
-      iframe.style.bottom = "0";
-      iframe.style.width = "0";
-      iframe.style.height = "0";
-      iframe.style.border = "0";
+      iframe.addClass("docready-print-frame");
       document.body.appendChild(iframe);
       const doc = iframe.contentWindow?.document;
       if (!doc) { iframe.remove(); new Notice("Could not open the PDF print view."); return; }
@@ -249,7 +244,7 @@ class DocReadySettings extends PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "DocReady Export" });
+    new Setting(containerEl).setName("DocReady Export").setHeading();
     containerEl.createEl("p", {
       text: "Export notes to Word and PDF, ready to send — no Pandoc, no account, no uploads. " +
         "Free: one note at a time, full quality, forever. Pro ($19 once): whole-folder export, " +
@@ -283,7 +278,7 @@ class DocReadySettings extends PluginSettingTab {
         await this.plugin.saveData(this.plugin.settings);
       }));
 
-    containerEl.createEl("h3", { text: "DocReady Pro" });
+    new Setting(containerEl).setName("DocReady Pro").setHeading();
     if (this.plugin.pro) {
       containerEl.createEl("p", { text: "Pro is active on this device. Thank you for supporting the plugin." });
     } else if (GUMROAD_URL) {
