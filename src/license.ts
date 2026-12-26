@@ -9,10 +9,8 @@ export interface LicenseState {
   email?: string;
 }
 
-// Filled in once the Gumroad product exists (see listing/GUMROAD.md).
-// Until then verification is disabled and Pro stays locked honestly.
-export const GUMROAD_PRODUCT_ID = "";
-export const GUMROAD_URL = ""; // e.g. https://YOURNAME.gumroad.com/l/docready-export-pro
+export const GUMROAD_PRODUCT_ID = "knpfUwD-3srF7X_FkeL3NQ==";
+export const GUMROAD_URL = "https://mindsetmotive.gumroad.com/l/kdoapi";
 
 export function isProActive(state: LicenseState | null): boolean {
   if (!state?.key || !state.verifiedAt) return false;

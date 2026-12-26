@@ -25,6 +25,8 @@ Arabic, Hebrew and Persian text keep their correct order — including mixed lin
 
 The free version is not a trial. It never expires and never nags.
 
+**[Get Pro for $19 once](https://mindsetmotive.gumroad.com/l/kdoapi)** — license key by email, 14-day money-back guarantee.
+
 ![Whole folder into one document](docs/screenshot-2-folder-pro.png)
 
 ## How to use
