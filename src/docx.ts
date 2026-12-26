@@ -29,8 +29,11 @@ export const TEMPLATES: Template[] = [
 export interface ImageData { data: Uint8Array; ext: string; width: number; height: number }
 export type ImageResolver = (target: string) => Promise<ImageData | null>;
 
+// Strip characters XML 1.0 forbids (control chars pasted from terminals/PDFs
+// otherwise make Word refuse the whole file), then escape markup.
 const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // ---------- ZIP (store) ----------
 const CRC_TABLE = (() => {
