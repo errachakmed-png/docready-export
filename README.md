@@ -10,6 +10,16 @@ Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscri
 
 ![Send your Obsidian note as a clean Word document](docs/screenshot-1-before-after.png)
 
+## Built from the complaints
+
+Exporting from Obsidian has had the same complaints for years. DocReady was built to close them:
+
+- **Images that actually arrive** — local images are embedded in the file, not linked by a path that breaks on another machine.
+- **No raw Obsidian syntax** — wikilinks, embedded notes, callouts and comments render as a document, not as markup.
+- **Citations without the setup** — `[@key]` becomes (Author, Year) with a References section, straight from your `.bib` file. No Pandoc, no CSL maze.
+- **Page numbers and contents** — headers, page numbers, cover and a contents page your manager can navigate.
+- **Nothing to install** — no Pandoc, no LaTeX, no command line. It runs inside Obsidian, offline.
+
 ## Free vs Pro
 
 | | Free | Pro — $19 once |
