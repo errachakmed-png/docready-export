@@ -2,6 +2,7 @@ import { writeFileSync, mkdirSync } from "fs";
 import { parseMarkdown, isRtlText } from "../src/markdown";
 import { buildDocx, TEMPLATES } from "../src/docx";
 import { buildHtml } from "../src/html";
+import { runParityTests } from "./parity";
 
 const EN = `---
 title: Quarterly Report
@@ -92,6 +93,8 @@ async function main() {
   check("html rtl blocks", html.includes('dir="rtl"'));
   check("html footnote section", html.includes('id="fn-1"'));
   check("html cover+toc", html.includes('class="cover"') && html.includes('class="toc"'));
+
+  await runParityTests(check);
 
   console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURES`);
   process.exit(failures ? 1 : 0);

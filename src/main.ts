@@ -5,14 +5,22 @@ import {
 import { parseMarkdown, ParsedDoc } from "./markdown";
 import { buildDocx, TEMPLATES, Template, ImageData } from "./docx";
 import { buildHtml } from "./html";
+import { expandEmbeds } from "./embeds";
+import { processCitations } from "./citations";
+import { extractUserTemplate, UserTemplate } from "./template";
 import { GUMROAD_URL, LicenseState, isProActive, verifyLicense } from "./license";
 
 interface Settings {
   templateId: string;
   outputFolder: string;
   license: LicenseState | null;
+  bibPath: string; // vault path of the .bib file; empty = auto-detect
+  templateDocxPath: string; // Pro: vault path of the user's own .docx template
 }
-const DEFAULTS: Settings = { templateId: "clean", outputFolder: "", license: null };
+const DEFAULTS: Settings = {
+  templateId: "clean", outputFolder: "", license: null,
+  bibPath: "", templateDocxPath: "",
+};
 
 export default class DocReadyExport extends Plugin {
   settings: Settings = DEFAULTS;
@@ -98,13 +106,54 @@ export default class DocReadyExport extends Plugin {
     return false;
   }
 
+  /** Bibliography text: the configured .bib, else the first .bib in the
+   *  vault (references.bib / bibliography.bib / library.bib preferred). */
+  async readBib(): Promise<string | null> {
+    const configured = this.settings.bibPath.trim();
+    if (configured) {
+      const f = this.app.vault.getAbstractFileByPath(normalizePath(configured));
+      if (f instanceof TFile) return this.app.vault.cachedRead(f);
+      new Notice(`Bibliography not found: ${configured} — citations stay as written.`);
+      return null;
+    }
+    const bibs = this.app.vault.getFiles().filter((f) => f.extension === "bib");
+    if (!bibs.length) return null;
+    const preferred = ["references.bib", "bibliography.bib", "library.bib"];
+    const pick = bibs.find((f) => preferred.includes(f.name.toLowerCase()))
+      || bibs.sort((a, b) => a.path.localeCompare(b.path))[0];
+    return this.app.vault.cachedRead(pick);
+  }
+
   async readDocs(files: TFile[]): Promise<ParsedDoc[]> {
+    const bibText = await this.readBib();
     const docs: ParsedDoc[] = [];
     for (const f of files) {
-      const md = await this.app.vault.cachedRead(f);
+      const raw = await this.app.vault.cachedRead(f);
+      // Embedded notes render inside the document, like in Obsidian.
+      const expanded = await expandEmbeds(raw, async (target) => {
+        const dest = this.app.metadataCache.getFirstLinkpathDest(
+          target.replace(/\.md$/i, ""), f.path);
+        return dest instanceof TFile && dest.extension === "md"
+          ? this.app.vault.cachedRead(dest) : null;
+      }, { stack: [f.basename] });
+      const { md } = processCitations(expanded, bibText);
       docs.push(parseMarkdown(md, f.basename));
     }
     return docs;
+  }
+
+  /** Pro: load the user's own .docx template from the vault. */
+  async loadUserTemplate(): Promise<UserTemplate | undefined> {
+    const path = this.settings.templateDocxPath.trim();
+    if (!path) return undefined;
+    if (!this.pro) {
+      new Notice("Your own Word template is part of DocReady Pro — exporting with the built-in template.");
+      return undefined;
+    }
+    const f = this.app.vault.getAbstractFileByPath(normalizePath(path));
+    if (!(f instanceof TFile)) throw new Error(`template not found in vault: ${path}`);
+    const bytes = new Uint8Array(await this.app.vault.readBinary(f));
+    return extractUserTemplate(bytes);
   }
 
   imageFile(target: string, sourcePath: string): TFile | null {
@@ -120,7 +169,8 @@ export default class DocReadyExport extends Plugin {
       const sourcePath = files[0].path;
       const name = (mergedName || files[0].basename).replace(/[\\/:*?"<>|]/g, "-");
       if (format === "docx") {
-        const bytes = await buildDocx(docs, tpl, async (target) => this.loadImage(target, sourcePath), mergedName);
+        const userTemplate = await this.loadUserTemplate();
+        const bytes = await buildDocx(docs, tpl, async (target) => this.loadImage(target, sourcePath), mergedName, { userTemplate });
         const out = await this.outputPath(name, "docx", files[0]);
         await this.app.vault.adapter.writeBinary(out, bytes.buffer as ArrayBuffer);
         new Notice(`Exported ${out}`);
@@ -130,7 +180,7 @@ export default class DocReadyExport extends Plugin {
       }
     } catch (e) {
       console.error("DocReady Export failed", e);
-      new Notice("Export failed. Details are in the developer console.");
+      new Notice(`Export failed: ${e instanceof Error ? e.message : "details are in the developer console."}`, 8000);
     }
   }
 
@@ -247,7 +297,8 @@ class DocReadySettings extends PluginSettingTab {
     containerEl.createEl("p", {
       text: "Export notes to Word and PDF, ready to send — no Pandoc, no account, no uploads. " +
         "Free: one note at a time, full quality, forever. Pro ($19 once): whole-folder export, " +
-        "cover + contents + page numbers, and the Academic / Business / Book templates. " +
+        "cover + contents + page numbers, the Academic / Business / Book templates, " +
+        "and your own .docx template. Embedded notes and [@key] citations work in the free version. " +
         "Arabic and other RTL text keep their correct order in both formats.",
     });
 
@@ -275,6 +326,45 @@ class DocReadySettings extends PluginSettingTab {
       .addText((t) => t.setValue(this.plugin.settings.outputFolder).onChange(async (v) => {
         this.plugin.settings.outputFolder = v;
         await this.plugin.saveData(this.plugin.settings);
+      }));
+
+    new Setting(containerEl)
+      .setName("Bibliography (.bib)")
+      .setDesc("Vault path of your BibTeX file for [@key] citations. Empty = auto-detect the first .bib in the vault. Without one, citations stay readable as written.")
+      .addText((t) => t.setPlaceholder("references.bib")
+        .setValue(this.plugin.settings.bibPath)
+        .onChange(async (v) => {
+          this.plugin.settings.bibPath = v;
+          await this.plugin.saveData(this.plugin.settings);
+        }));
+
+    new Setting(containerEl)
+      .setName("Your Word template (.docx) — Pro")
+      .setDesc("Pick a .docx from your vault: its styles, header, footer and page setup dress every Word export, so the document matches your department or publisher template. Empty = built-in templates above.")
+      .addText((t) => t.setPlaceholder("Templates/department.docx")
+        .setValue(this.plugin.settings.templateDocxPath)
+        .onChange(async (v) => {
+          this.plugin.settings.templateDocxPath = v;
+          await this.plugin.saveData(this.plugin.settings);
+        }))
+      .addButton((b) => b.setButtonText("Choose…").onClick(() => {
+        const docxFiles = this.app.vault.getFiles().filter((f) => f.extension === "docx");
+        if (!docxFiles.length) {
+          new Notice("No .docx file in the vault yet — add your template file first.");
+          return;
+        }
+        const plugin = this.plugin;
+        const tab = this;
+        class Picker extends FuzzySuggestModal<TFile> {
+          getItems() { return docxFiles; }
+          getItemText(f: TFile) { return f.path; }
+          async onChooseItem(f: TFile) {
+            plugin.settings.templateDocxPath = f.path;
+            await plugin.saveData(plugin.settings);
+            tab.display();
+          }
+        }
+        new Picker(this.app).open();
       }));
 
     new Setting(containerEl).setName("DocReady Pro").setHeading();

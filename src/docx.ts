@@ -1,6 +1,7 @@
 // DOCX writer: hand-rolled OOXML in a stored (uncompressed) ZIP.
 // Zero dependencies, full control of bidi/RTL paragraph + run properties.
 import { Block, Inline, ListItem, ParsedDoc, isRtlText, plainText } from "./markdown";
+import { UserTemplate } from "./template";
 
 export interface Template {
   id: string;
@@ -105,6 +106,12 @@ interface Ctx {
   doc: ParsedDoc;
   resolveImage?: ImageResolver;
   imageCache: Map<string, string | null>; // target -> relId
+  userTpl?: UserTemplate;
+}
+
+/** styleId for a logical style ("heading 1"), honoring a user template. */
+function styleId(ctx: Ctx, logical: string, fallback: string): string {
+  return ctx.userTpl?.styleIds[logical] || fallback;
 }
 
 const REL = {
@@ -121,12 +128,16 @@ const REL = {
 function runProps(ctx: Ctx, inl: Inline, rtlPara: boolean): string {
   const rtl = isRtlText(inl.text) || (rtlPara && !/[A-Za-z]/.test(inl.text));
   const font = inl.code ? "Consolas" : rtl ? ctx.tpl.rtlFont : ctx.tpl.bodyFont;
-  let p = `<w:rFonts w:ascii="${esc(font)}" w:hAnsi="${esc(font)}" w:cs="${esc(ctx.tpl.rtlFont)}"/>`;
+  // With a user template the template's styles own fonts and sizes; only
+  // code keeps an explicit monospace face.
+  let p = ctx.userTpl && !inl.code ? ""
+    : `<w:rFonts w:ascii="${esc(font)}" w:hAnsi="${esc(font)}" w:cs="${esc(ctx.tpl.rtlFont)}"/>`;
   if (inl.bold) p += "<w:b/><w:bCs/>";
   if (inl.italic) p += "<w:i/><w:iCs/>";
   if (inl.strike) p += "<w:strike/>";
   if (inl.highlight) p += '<w:highlight w:val="yellow"/>';
-  if (inl.code) p += `<w:shd w:fill="F2F2F2"/><w:sz w:val="${ctx.tpl.bodySize - 2}"/><w:szCs w:val="${ctx.tpl.bodySize - 2}"/>`;
+  if (inl.code) p += ctx.userTpl ? `<w:shd w:fill="F2F2F2"/>`
+    : `<w:shd w:fill="F2F2F2"/><w:sz w:val="${ctx.tpl.bodySize - 2}"/><w:szCs w:val="${ctx.tpl.bodySize - 2}"/>`;
   if (inl.link) p += `<w:color w:val="${ctx.tpl.accent}"/><w:u w:val="single"/>`;
   if (rtl) p += "<w:rtl/>";
   p += '<w:lang w:val="en-US" w:bidi="ar-SA"/>';
@@ -160,7 +171,7 @@ async function inlinesXml(ctx: Ctx, inlines: Inline[], rtlPara: boolean): Promis
     if (inl.footnote) {
       const fid = ctx.footnoteIds.get(inl.footnote);
       if (fid !== undefined) {
-        out += `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${fid}"/></w:r>`;
+        out += `<w:r><w:rPr><w:rStyle w:val="${styleId(ctx, "footnote reference", "FootnoteReference")}"/></w:rPr><w:footnoteReference w:id="${fid}"/></w:r>`;
       }
       continue;
     }
@@ -191,7 +202,7 @@ async function blocksXml(ctx: Ctx, blocks: Block[], depth = 0): Promise<string> 
     switch (b.kind) {
       case "heading": {
         const rtl = isRtlText(plainText(b.inlines));
-        out += `<w:p>${paraProps(ctx, rtl, `<w:pStyle w:val="Heading${Math.min(b.level, 6)}"/><w:keepNext/>`)}${await inlinesXml(ctx, b.inlines, rtl)}</w:p>`;
+        out += `<w:p>${paraProps(ctx, rtl, `<w:pStyle w:val="${styleId(ctx, `heading ${Math.min(b.level, 6)}`, `Heading${Math.min(b.level, 6)}`)}"/><w:keepNext/>`)}${await inlinesXml(ctx, b.inlines, rtl)}</w:p>`;
         break;
       }
       case "paragraph": {
@@ -206,7 +217,7 @@ async function blocksXml(ctx: Ctx, blocks: Block[], depth = 0): Promise<string> 
         break;
       case "quote": {
         const inner = await blocksXml(ctx, b.blocks, depth);
-        out += inner.replace(/<w:pPr>/g, `<w:pPr><w:pStyle w:val="Quote"/><w:ind w:left="720" w:right="720"/>`);
+        out += inner.replace(/<w:pPr>/g, `<w:pPr><w:pStyle w:val="${styleId(ctx, "quote", "Quote")}"/><w:ind w:left="720" w:right="720"/>`);
         break;
       }
       case "callout": {
@@ -219,7 +230,7 @@ async function blocksXml(ctx: Ctx, blocks: Block[], depth = 0): Promise<string> 
       }
       case "code": {
         for (const line of b.text.split("\n")) {
-          out += `<w:p><w:pPr><w:pStyle w:val="Code"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${esc(line) || " "}</w:t></w:r></w:p>`;
+          out += `<w:p><w:pPr><w:pStyle w:val="${styleId(ctx, "code", "Code")}"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${esc(line) || " "}</w:t></w:r></w:p>`;
         }
         out += "<w:p/>";
         break;
@@ -312,15 +323,38 @@ function numberingXml(): string {
 </w:numbering>`;
 }
 
+
+/** Template styles win; inject any style the writer needs that the
+ *  template does not define (Code, TOC, footnotes...) from our presets. */
+function mergedStylesXml(tpl: Template, user: UserTemplate): string {
+  const ours = stylesXml(tpl);
+  const have = new Set(Object.keys(user.styleIds));
+  const inject: string[] = [];
+  for (const m of ours.matchAll(/<w:style\b[^>]*>[\s\S]*?<\/w:style>/g)) {
+    const name = m[0].match(/<w:name w:val="([^"]*)"/)?.[1]?.toLowerCase();
+    if (name && !have.has(name)) inject.push(m[0]);
+  }
+  if (!inject.length) return user.stylesXml;
+  return user.stylesXml.replace(/<\/w:styles>\s*$/, inject.join("") + "</w:styles>");
+}
+
+export interface BuildDocxOptions {
+  /** Pro: the user's own .docx template — its styles, theme, header,
+   *  footer and page setup dress the export. */
+  userTemplate?: UserTemplate;
+}
+
 export async function buildDocx(
   docs: ParsedDoc[],
   tpl: Template,
   resolveImage?: ImageResolver,
   docTitle?: string,
+  opts: BuildDocxOptions = {},
 ): Promise<Uint8Array> {
   const ctx: Ctx = {
     tpl, rels: [], media: [], relSeq: 0,
     footnoteIds: new Map(), doc: docs[0], resolveImage, imageCache: new Map(),
+    userTpl: opts.userTemplate,
   };
   // Assign footnote ids across merged docs (separator=0, continuation=1).
   let fid = 2;
@@ -343,14 +377,14 @@ export async function buildDocx(
     body += `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
   }
   if (tpl.toc) {
-    body += `<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Contents</w:t></w:r></w:p>`;
+    body += `<w:p><w:pPr><w:pStyle w:val="${styleId(ctx, "heading 1", "Heading1")}"/></w:pPr><w:r><w:t>Contents</w:t></w:r></w:p>`;
     const tocEntries: string[] = [];
     for (const doc of docs) {
-      if (docs.length > 1) tocEntries.push(`<w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr><w:r><w:t xml:space="preserve">${esc(doc.title)}</w:t></w:r></w:p>`);
+      if (docs.length > 1) tocEntries.push(`<w:p><w:pPr><w:pStyle w:val="${styleId(ctx, "toc 1", "TOC1")}"/></w:pPr><w:r><w:t xml:space="preserve">${esc(doc.title)}</w:t></w:r></w:p>`);
       for (const b of doc.blocks) {
         if (b.kind === "heading" && b.level >= 1 && b.level <= 3) {
           const lvl = docs.length > 1 ? Math.min(3, b.level + 1) : b.level;
-          tocEntries.push(`<w:p><w:pPr><w:pStyle w:val="TOC${lvl}"/></w:pPr><w:r><w:t xml:space="preserve">${esc(plainText(b.inlines))}</w:t></w:r></w:p>`);
+          tocEntries.push(`<w:p><w:pPr><w:pStyle w:val="${styleId(ctx, `toc ${lvl}`, `TOC${lvl}`)}"/></w:pPr><w:r><w:t xml:space="preserve">${esc(plainText(b.inlines))}</w:t></w:r></w:p>`);
         }
       }
     }
@@ -368,34 +402,95 @@ export async function buildDocx(
     );
     if (docs.length > 1) {
       const rtl = isRtlText(doc.title);
-      body += `<w:p>${paraProps(ctx, rtl, `<w:pStyle w:val="Heading1"/><w:pageBreakBefore/>`)}<w:r>${runProps(ctx, { text: doc.title, bold: true }, rtl)}<w:t xml:space="preserve">${esc(doc.title)}</w:t></w:r></w:p>`;
+      body += `<w:p>${paraProps(ctx, rtl, `<w:pStyle w:val="${styleId(ctx, "heading 1", "Heading1")}"/><w:pageBreakBefore/>`)}<w:r>${runProps(ctx, { text: doc.title, bold: true }, rtl)}<w:t xml:space="preserve">${esc(doc.title)}</w:t></w:r></w:p>`;
     }
     body += await blocksXml(ctx, doc.blocks);
     ctx.footnoteIds = saved;
   }
 
-  const headerRel = tpl.headerFooter ? `rId${++ctx.relSeq}` : null;
-  const footerRel = tpl.headerFooter ? `rId${++ctx.relSeq}` : null;
-  if (headerRel) ctx.rels.push({ id: headerRel, type: REL.header, target: "header1.xml" });
-  if (footerRel) ctx.rels.push({ id: footerRel, type: REL.footer, target: "footer1.xml" });
+  // Header/footer: the user template's own parts win; otherwise the
+  // preset's generated header + page-number footer when it asks for them.
+  const user = ctx.userTpl;
+  const extraParts: { name: string; data: Uint8Array }[] = [];
+  const headerRefs: string[] = [];
+  const footerRefs: string[] = [];
+  const enc = new TextEncoder();
+  const copyParts = (
+    kind: "header" | "footer",
+    parts: UserTemplate["headers"],
+    refs: string[],
+  ) => {
+    parts.forEach((part, i) => {
+      const partName = `${kind}${i + 1}.xml`;
+      const relId = `rId${++ctx.relSeq}`;
+      ctx.rels.push({ id: relId, type: kind === "header" ? REL.header : REL.footer, target: partName });
+      refs.push(`<w:${kind}Reference w:type="${esc(part.type)}" r:id="${relId}"/>`);
+      extraParts.push({ name: `word/${partName}`, data: enc.encode(part.xml) });
+      if (part.relsXml) {
+        extraParts.push({ name: `word/_rels/${partName}.rels`, data: enc.encode(part.relsXml) });
+      }
+      for (const m of part.media) {
+        if (!ctx.media.some((x) => x.name === m.name)) ctx.media.push(m);
+      }
+    });
+  };
+  if (user && (user.headers.length || user.footers.length)) {
+    copyParts("header", user.headers, headerRefs);
+    copyParts("footer", user.footers, footerRefs);
+  } else if (tpl.headerFooter) {
+    const rtl = isRtlText(title);
+    copyParts("header", [{
+      type: "default", media: [],
+      xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr>${rtl ? "<w:bidi/>" : ""}<w:jc w:val="center"/><w:pBdr><w:bottom w:val="single" w:sz="4" w:color="B4C2D6"/></w:pBdr></w:pPr><w:r><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${esc(title)}</w:t></w:r></w:p></w:hdr>`,
+    }], headerRefs);
+    copyParts("footer", [{
+      type: "default", media: [],
+      xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`,
+    }], footerRefs);
+  }
   const stylesRel = `rId${++ctx.relSeq}`;
   const numberingRel = `rId${++ctx.relSeq}`;
   ctx.rels.push({ id: stylesRel, type: REL.styles, target: "styles.xml" });
   ctx.rels.push({ id: numberingRel, type: REL.numbering, target: "numbering.xml" });
+  if (user?.themeXml) {
+    const relId = `rId${++ctx.relSeq}`;
+    ctx.rels.push({ id: relId, type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme", target: "theme/theme1.xml" });
+    extraParts.push({ name: "word/theme/theme1.xml", data: user.themeXml });
+  }
+  if (user?.fontTableXml) {
+    const relId = `rId${++ctx.relSeq}`;
+    ctx.rels.push({ id: relId, type: REL.fontTable, target: "fontTable.xml" });
+    extraParts.push({ name: "word/fontTable.xml", data: user.fontTableXml });
+  }
   let footnotesRel: string | null = null;
   if (footnoteBodies.length) {
     footnotesRel = `rId${++ctx.relSeq}`;
     ctx.rels.push({ id: footnotesRel, type: REL.footnotes, target: "footnotes.xml" });
   }
 
-  const sectPr = `<w:sectPr>${headerRel ? `<w:headerReference w:type="default" r:id="${headerRel}"/>` : ""}${footerRel ? `<w:footerReference w:type="default" r:id="${footerRel}"/>` : ""}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${tpl.marginTwips}" w:right="${tpl.marginTwips}" w:bottom="${tpl.marginTwips}" w:left="${tpl.marginTwips}"/></w:sectPr>`;
+  const sectInner = user?.sectPrInner
+    ? user.sectPrInner
+    : `<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${tpl.marginTwips}" w:right="${tpl.marginTwips}" w:bottom="${tpl.marginTwips}" w:left="${tpl.marginTwips}"/>`;
+  const sectPr = `<w:sectPr>${headerRefs.join("")}${footerRefs.join("")}${sectInner}</w:sectPr>`;
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}${sectPr}</w:body></w:document>`;
 
-  const enc = new TextEncoder();
-  const exts = new Set(ctx.media.map((m) => m.name.split(".").pop()!));
+  const exts = new Set(ctx.media.map((m) => m.name.split(".").pop()!.toLowerCase()));
+  const overrides: string[] = [
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>',
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>',
+    '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>',
+    '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
+  ];
+  if (footnotesRel) overrides.push('<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>');
+  for (const part of extraParts) {
+    if (/^word\/header\d+\.xml$/.test(part.name)) overrides.push(`<Override PartName="/${part.name}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>`);
+    else if (/^word\/footer\d+\.xml$/.test(part.name)) overrides.push(`<Override PartName="/${part.name}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>`);
+    else if (part.name === "word/theme/theme1.xml") overrides.push('<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>');
+    else if (part.name === "word/fontTable.xml") overrides.push('<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>');
+  }
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[...exts].map((e) => `<Default Extension="${e}" ContentType="image/${e === "jpg" ? "jpeg" : e}"/>`).join("")}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>${footnotesRel ? '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>' : ""}${headerRel ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ""}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[...exts].map((e) => `<Default Extension="${e}" ContentType="image/${e === "jpg" ? "jpeg" : e}"/>`).join("")}${overrides.join("")}</Types>`;
 
   const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${ctx.rels.map((r) => `<Relationship Id="${r.id}" Type="${r.type}" Target="${esc(r.target)}"${r.external ? ' TargetMode="External"' : ""}/>`).join("")}</Relationships>`;
@@ -409,9 +504,10 @@ export async function buildDocx(
     { name: "_rels/.rels", data: enc.encode(rootRels) },
     { name: "word/document.xml", data: enc.encode(documentXml) },
     { name: "word/_rels/document.xml.rels", data: enc.encode(relsXml) },
-    { name: "word/styles.xml", data: enc.encode(stylesXml(tpl)) },
+    { name: "word/styles.xml", data: enc.encode(user ? mergedStylesXml(tpl, user) : stylesXml(tpl)) },
     { name: "word/numbering.xml", data: enc.encode(numberingXml()) },
     { name: "docProps/core.xml", data: enc.encode(core) },
+    ...extraParts,
   ];
   if (footnotesRel) {
     let fn = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -420,23 +516,10 @@ export async function buildDocx(
     fn += `<w:footnote w:type="continuationSeparator" w:id="1"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`;
     for (const f of footnoteBodies) {
       const rtl = isRtlText(plainText(f.inlines));
-      fn += `<w:footnote w:id="${f.id}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/>${rtl ? "<w:bidi/>" : '<w:jc w:val="left"/>'}</w:pPr>${await inlinesXml(ctx, f.inlines, rtl)}</w:p></w:footnote>`;
+      fn += `<w:footnote w:id="${f.id}"><w:p><w:pPr><w:pStyle w:val="${styleId(ctx, "footnote text", "FootnoteText")}"/>${rtl ? "<w:bidi/>" : '<w:jc w:val="left"/>'}</w:pPr>${await inlinesXml(ctx, f.inlines, rtl)}</w:p></w:footnote>`;
     }
     fn += "</w:footnotes>";
     files.push({ name: "word/footnotes.xml", data: enc.encode(fn) });
-  }
-  if (headerRel && footerRel) {
-    const rtl = isRtlText(title);
-    files.push({
-      name: "word/header1.xml",
-      data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr>${rtl ? "<w:bidi/>" : ""}<w:jc w:val="center"/><w:pBdr><w:bottom w:val="single" w:sz="4" w:color="B4C2D6"/></w:pBdr></w:pPr><w:r><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${esc(title)}</w:t></w:r></w:p></w:hdr>`),
-    });
-    files.push({
-      name: "word/footer1.xml",
-      data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:color w:val="595959"/><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`),
-    });
   }
   for (const m of ctx.media) files.push({ name: `word/${m.name}`, data: m.data });
   return zipStore(files);
