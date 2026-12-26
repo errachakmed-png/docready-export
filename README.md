@@ -27,6 +27,8 @@ Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscri
 
 The free version is not a trial. It never expires and never nags.
 
+Pro is for the moment the document has to look finished: the report your manager reads, the thesis chapter your supervisor marks up, the handbook that lives in thirty notes and has to leave as one.
+
 **[Get Pro for $19 once](https://mindsetmotive.gumroad.com/l/kdoapi)** — license key by email, 14-day money-back guarantee.
 
 ![Whole folder into one document](docs/screenshot-2-folder-pro.png)
