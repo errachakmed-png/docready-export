@@ -1,6 +1,8 @@
 # DocReady Export
 
-**Export your Obsidian notes to Word and PDF, ready to send. No Pandoc, no account, no uploads — everything happens on your device.**
+**Write in Obsidian. Deliver in Word.**
+
+Your notes, ready for submission: a clean Word or PDF document your manager, supervisor or client can open — no Pandoc, no account, no uploads, everything on your device.
 
 ![One note to Word, then a whole folder into one document](docs/demo.gif)
 
@@ -9,6 +11,14 @@
 Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscription): export a whole folder into one document, with a cover page, table of contents, page numbers, Academic / Business / Book templates, and your own `.docx` template.
 
 ![Send your Obsidian note as a clean Word document](docs/screenshot-1-before-after.png)
+
+## See the output before you install
+
+Real documents exported with DocReady — download and open them:
+
+- **Academic** (cover, contents, page numbers, citations + References, footnotes): [Word](docs/examples/academic-sample.docx) · [PDF](docs/examples/academic-sample.pdf)
+- **Client report** (header, chart image embedded, table, tasks): [Word](docs/examples/business-sample.docx) · [PDF](docs/examples/business-sample.pdf)
+- **Arabic / RTL** (mixed Arabic/English lines, right-first table, footnote): [Word](docs/examples/arabic-rtl-sample.docx) · [PDF](docs/examples/arabic-rtl-sample.pdf)
 
 ## Built from the complaints
 
@@ -45,6 +55,28 @@ Pro is for the moment the document has to look finished: the report your manager
 **[Get Pro for $19 once](https://mindsetmotive.gumroad.com/l/kdoapi)** — license key by email, 14-day money-back guarantee.
 
 ![Whole folder into one document](docs/screenshot-2-folder-pro.png)
+
+## How it compares — honestly
+
+| | DocReady Export | Docxwise ($19) | Free exporters / built-in |
+| --- | --- | --- | --- |
+| Word + PDF in one plugin | ✅ | Word focus | Varies; built-in is PDF only |
+| No Pandoc / nothing to install | ✅ | ✅ | Pandoc plugins need Pandoc installed |
+| Images embedded in the file | ✅ | ✅ | The classic failure: paths break |
+| Embedded notes, callouts, footnotes | ✅ | ✅ | Often raw markup |
+| Citations + References | ✅ author–date from your `.bib` | ✅ | Setup-heavy (CSL/Pandoc) |
+| Native Word equations | ❌ readable text | ✅ | Pandoc route only |
+| Mermaid / Dataview rendered | ❌ source kept | ✅ | Mostly source |
+| Whole folder → one document | Pro | Pro | Some free plugins do this |
+| Cover + contents + page numbers | Pro | Pro presets | Built-in PDF: no page numbers |
+| Your own `.docx` template | Pro | Pro | Pandoc reference doc, hard setup |
+| Arabic / RTL reading order | ✅ proven in the sample above | Not their focus | Frequently broken |
+
+Where Docxwise is stronger, the table says so: if your notes are full of
+equations, Mermaid diagrams or Dataview queries, it is the better tool today.
+DocReady is built for the delivery moment — Word **and** PDF, images that
+arrive, citations without the setup, and documents that keep their reading
+order in every language.
 
 ## How to use
 
