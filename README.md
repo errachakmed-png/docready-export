@@ -8,6 +8,8 @@ Your notes, ready for submission: a clean Word or PDF document your manager, sup
 
 ▶ [Watch the 45-second demo](docs/demo.mp4) — one note to Word, then a whole folder into one document.
 
+📖 Guide: [How to export Obsidian notes to Word without Pandoc](docs/export-obsidian-to-word-without-pandoc.md) — including why images usually go missing, and how to keep them.
+
 Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscription): export a whole folder into one document, with a cover page, table of contents, page numbers, Academic / Business / Book templates, and your own `.docx` template.
 
 ![Send your Obsidian note as a clean Word document](docs/screenshot-1-before-after.png)

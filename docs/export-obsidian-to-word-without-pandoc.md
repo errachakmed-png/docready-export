@@ -7,7 +7,7 @@ needs a .docx, you do not need to install Pandoc, LaTeX, or a Python chain.
 
 1. Install **DocReady Export** from Obsidian Settings → Community plugins.
 2. Open the note you want to send.
-3. Run the command **Export note to Word**.
+3. Run the command **DocReady Export: Export current note to Word (.docx)** from the command palette (or click the ribbon icon).
 4. Send the .docx. Images embedded in the note arrive inside the document,
    headings and tables keep their structure, and footnotes become real
    Word footnotes.
