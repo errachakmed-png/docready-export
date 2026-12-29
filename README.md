@@ -128,4 +128,3 @@ Found a note that exports wrong? Open a GitHub issue with the smallest Markdown 
 ## License
 
 MIT. Pro unlocks features in the same open-source code; see the disclosure above.
-📚 Guide: [Obsidian citations to Word with a .bib file](docs/obsidian-citations-to-word-bib.md) — `[@key]` becomes author–date with a References section, 
