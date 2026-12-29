@@ -10,6 +10,8 @@ Your notes, ready for submission: a clean Word or PDF document your manager, sup
 
 📖 Guide: [How to export Obsidian notes to Word without Pandoc](docs/export-obsidian-to-word-without-pandoc.md) — including why images usually go missing, and how to keep them.
 
+📚 Guide: [Obsidian citations to Word with a .bib file](docs/obsidian-citations-to-word-bib.md) — `[@key]` becomes author–date with a References section, no Pandoc or CSL setup.
+
 Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscription): export a whole folder into one document, with a cover page, table of contents, page numbers, Academic / Business / Book templates, and your own `.docx` template.
 
 ![Send your Obsidian note as a clean Word document](docs/screenshot-1-before-after.png)
@@ -126,3 +128,4 @@ Found a note that exports wrong? Open a GitHub issue with the smallest Markdown 
 ## License
 
 MIT. Pro unlocks features in the same open-source code; see the disclosure above.
+📚 Guide: [Obsidian citations to Word with a .bib file](docs/obsidian-citations-to-word-bib.md) — `[@key]` becomes author–date with a References section, 
