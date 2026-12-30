@@ -12,6 +12,8 @@ Your notes, ready for submission: a clean Word or PDF document your manager, sup
 
 📚 Guide: [Obsidian citations to Word with a .bib file](docs/obsidian-citations-to-word-bib.md) — `[@key]` becomes author–date with a References section, no Pandoc or CSL setup.
 
+📘 Guide: [Merge an Obsidian folder into your university Word template](docs/merge-obsidian-folder-into-word-template.md) — separate chapter notes in, one document in your supervisor's or client's template out, with cover, contents, and page numbers.
+
 Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscription): export a whole folder into one document, with a cover page, table of contents, page numbers, Academic / Business / Book templates, and your own `.docx` template.
 
 ![Send your Obsidian note as a clean Word document](docs/screenshot-1-before-after.png)
