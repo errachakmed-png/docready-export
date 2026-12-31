@@ -132,4 +132,3 @@ Found a note that exports wrong? Open a GitHub issue with the smallest Markdown 
 ## License
 
 MIT. Pro unlocks features in the same open-source code; see the disclosure above.
-🌙 Guide: [Export Arabic / RTL notes to Word and PDF with correct order](docs/obsidian-arabic-rtl-export-word-pdf.md) — per-block direction, so mixed Arabic/English/number lines, tables, and footnotes keep 
