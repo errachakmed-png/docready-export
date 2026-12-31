@@ -14,6 +14,8 @@ Your notes, ready for submission: a clean Word or PDF document your manager, sup
 
 📘 Guide: [Merge an Obsidian folder into your university Word template](docs/merge-obsidian-folder-into-word-template.md) — separate chapter notes in, one document in your supervisor's or client's template out, with cover, contents, and page numbers.
 
+🌙 Guide: [Export Arabic / RTL notes to Word and PDF with correct order](docs/obsidian-arabic-rtl-export-word-pdf.md) — per-block direction, so mixed Arabic/English/number lines, tables, and footnotes keep their order.
+
 Free: one note at a time, full quality, forever. **Pro is $19 once** (no subscription): export a whole folder into one document, with a cover page, table of contents, page numbers, Academic / Business / Book templates, and your own `.docx` template.
 
 ![Send your Obsidian note as a clean Word document](docs/screenshot-1-before-after.png)
@@ -130,3 +132,4 @@ Found a note that exports wrong? Open a GitHub issue with the smallest Markdown 
 ## License
 
 MIT. Pro unlocks features in the same open-source code; see the disclosure above.
+🌙 Guide: [Export Arabic / RTL notes to Word and PDF with correct order](docs/obsidian-arabic-rtl-export-word-pdf.md) — per-block direction, so mixed Arabic/English/number lines, tables, and footnotes keep 
